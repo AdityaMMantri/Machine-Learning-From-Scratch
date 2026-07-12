@@ -122,83 +122,83 @@ class SimpleLinearRegression:
     
 if __name__=="__main__":
     df=pd.read_csv("File path") 
-print(df.info())
-print(df.describe())
+    print(df.info())
+    print(df.describe())
 
-df=df.drop_duplicates()
+    df=df.drop_duplicates()
 
-numeric_cols = df.select_dtypes(include=["number"]).columns
+    numeric_cols = df.select_dtypes(include=["number"]).columns
 
-for column in numeric_cols:
-    plt.figure(figsize=(8, 5))
-    sns.boxplot(data=df, x=column, palette="Set3")
-    plt.title(f'Boxplot of {column}', fontsize=14)
-    plt.xlabel(column)
-    plt.ylabel('Value', fontsize=12)
+    for column in numeric_cols:
+        plt.figure(figsize=(8, 5))
+        sns.boxplot(data=df, x=column, palette="Set3")
+        plt.title(f'Boxplot of {column}', fontsize=14)
+        plt.xlabel(column)
+        plt.ylabel('Value', fontsize=12)
+        plt.grid(True)
+        plt.show()
+
+    null_count_num = df[numeric_cols].isnull().sum()
+    plt.figure(figsize=(12, 6))
+    plt.barh(null_count_num.index, null_count_num.values, color="skyblue")
+    plt.title('Number of Null Values per Numeric Column', fontsize=16)
+    plt.ylabel('Numeric Columns', fontsize=12)
+    plt.xlabel('Number of Null Values', fontsize=12)
     plt.grid(True)
     plt.show()
 
-null_count_num = df[numeric_cols].isnull().sum()
-plt.figure(figsize=(12, 6))
-plt.barh(null_count_num.index, null_count_num.values, color="skyblue")
-plt.title('Number of Null Values per Numeric Column', fontsize=16)
-plt.ylabel('Numeric Columns', fontsize=12)
-plt.xlabel('Number of Null Values', fontsize=12)
-plt.grid(True)
-plt.show()
+    df[numeric_cols].hist(bins=30, figsize=(15, 10), color='skyblue', edgecolor='black')
+    plt.suptitle('Histograms for Numeric Columns', fontsize=16)
+    plt.show()
 
-df[numeric_cols].hist(bins=30, figsize=(15, 10), color='skyblue', edgecolor='black')
-plt.suptitle('Histograms for Numeric Columns', fontsize=16)
-plt.show()
+    corr_matrix=df[numeric_cols].corr()
+    plt.figure(figsize=(12,8))
+    sns.heatmap(corr_matrix, annot=True, cmap="coolwarm", linewidths=0.5)
+    plt.title('Correlation Matrix')
+    plt.show()
 
-corr_matrix=df[numeric_cols].corr()
-plt.figure(figsize=(12,8))
-sns.heatmap(corr_matrix, annot=True, cmap="coolwarm", linewidths=0.5)
-plt.title('Correlation Matrix')
-plt.show()
+    corr_with_target = df[numeric_cols].corr()["TARGET(PRICE_IN_LACS)"]
+    print(corr_with_target)
 
-corr_with_target = df[numeric_cols].corr()["TARGET(PRICE_IN_LACS)"]
-print(corr_with_target)
+    Q1=df[numeric_cols].quantile(0.25)
+    Q3=df[numeric_cols].quantile(0.75)
+    IQR=Q3-Q1
+    lower_bound=Q1- 1.5 * IQR
+    upper_bound=Q3+ 1.5 * IQR
+    outliers = (df[numeric_cols] < lower_bound) | (df[numeric_cols] > upper_bound)
+    print("Number of outliers per column:")
+    print(outliers.sum())
 
-Q1=df[numeric_cols].quantile(0.25)
-Q3=df[numeric_cols].quantile(0.75)
-IQR=Q3-Q1
-lower_bound=Q1- 1.5 * IQR
-upper_bound=Q3+ 1.5 * IQR
-outliers = (df[numeric_cols] < lower_bound) | (df[numeric_cols] > upper_bound)
-print("Number of outliers per column:")
-print(outliers.sum())
+    print(df["BHK_OR_RK"].value_counts())
 
-print(df["BHK_OR_RK"].value_counts())
-
-#-------------------------------pre processing---------------------------
-for col in numeric_cols:
-    df[col] = np.clip(df[col], lower_bound[col], upper_bound[col])
-outliers = (df[numeric_cols] < lower_bound) | (df[numeric_cols] > upper_bound)   
-print(outliers.sum())
+    #-------------------------------pre processing---------------------------
+    for col in numeric_cols:
+        df[col] = np.clip(df[col], lower_bound[col], upper_bound[col])
+    outliers = (df[numeric_cols] < lower_bound) | (df[numeric_cols] > upper_bound)   
+    print(outliers.sum())
 
 
-scaler=RobustScaler()
-df[numeric_cols]=scaler.fit_transform(df[numeric_cols])
+    scaler=RobustScaler()
+    df[numeric_cols]=scaler.fit_transform(df[numeric_cols])
 
-print(df[numeric_cols].head(50))
-print(df[numeric_cols].describe())  
-     
-X=df["SQUARE_FT"]
-y=df["TARGET(PRICE_IN_LACS)"]
+    print(df[numeric_cols].head(50))
+    print(df[numeric_cols].describe())  
+        
+    X=df["SQUARE_FT"]
+    y=df["TARGET(PRICE_IN_LACS)"]
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-model = SimpleLinearRegression(iterations=10000, learning_rate=0.001)
-model.fit(X_train, y_train)
-model.plot_regression_line(X_train, y_train)
-model.plot_loss()
-model.plot_residuals(X_train, y_train)
+    model = SimpleLinearRegression(iterations=10000, learning_rate=0.001)
+    model.fit(X_train, y_train)
+    model.plot_regression_line(X_train, y_train)
+    model.plot_loss()
+    model.plot_residuals(X_train, y_train)
 
-model.plot_regression_line(X_test, y_test)
-model.evaluate(X_test, y_test)
+    model.plot_regression_line(X_test, y_test)
+    model.evaluate(X_test, y_test)
 
-predictions = model.predict(X_test)
-print("Predicted values for test set:", predictions)
+    predictions = model.predict(X_test)
+    print("Predicted values for test set:", predictions)
 
 
