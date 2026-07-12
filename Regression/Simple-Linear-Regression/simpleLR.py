@@ -6,42 +6,76 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import RobustScaler
 import seaborn as sns
 class SimpleLinearRegression:
-    def __init__(self,iteration,alpha):
-        self.m=0
-        self.c=0
-        self.alpha=alpha
-        self.iteration=iteration
-        self.cost_history=[]
+    def __init__(self,iterations=1000,learning_rate=0.001,threshold=1e-6):
+        self.coef_=0
+        self.intercept_=0
+        self.learning_rate=learning_rate
+        self.threshold=threshold
+        self.iterations=iterations
+        self.is_fitted=False
+        self.n_iterations_ = 0
+        self.loss_history_=[]
 
-    def gradient_descent(self,X,y):
+    def fit(self,X,y):
+        if isinstance(X,pd.DataFrame):
+            if X.shape[1]!=1:
+                raise ValueError("SimpleLinearRegression supports exactly one feature.")
+            X = X.iloc[:, 0]
+        elif isinstance(X,np.ndarray):
+            if X.ndim==2:
+                if X.shape[1]!=1:
+                    raise ValueError("SimpleLinearRegression supports exactly one feature.")
+                X = X.flatten()
+        
+        self.coef_ = 0
+        self.intercept_ = 0
+        self.is_fitted = False
+        self.n_iterations_ = 0
+        self.loss_history_ = []
+
         n=len(X)
-        threshold=1e-6
-        for i in range(self.iteration):
-            y_hat = self.m*X+self.c
+        for i in range(self.iterations):
+            y_hat = self.coef_*X+self.intercept_
             residual=y-y_hat
 
-            cost=(1/n)*np.sum(residual**2)
-            self.cost_history.append(cost)
+            loss=(1/n)*np.sum(residual**2)
+            self.loss_history_.append(loss)
 
             gradient_slope = (-2/n)*np.sum(residual*X)
             gradient_intercept = (-2/n)*(np.sum(residual))
 
-            step_size_slope=self.alpha*gradient_slope
-            step_size_intercept=self.alpha*gradient_intercept
-            if abs(step_size_slope) < threshold and abs(step_size_intercept) < threshold:
-                print(f"Converged after {i} iterations")
+            step_size_slope=self.learning_rate*gradient_slope
+            step_size_intercept=self.learning_rate*gradient_intercept
+            if abs(step_size_slope) < self.threshold and abs(step_size_intercept) < self.threshold:
+                self.n_iterations_ = i + 1
                 break
 
-            self.m=self.m-step_size_slope
-            self.c=self.c-step_size_intercept
+            self.coef_=self.coef_-step_size_slope
+            self.intercept_=self.intercept_-step_size_intercept
+        
+        if self.n_iterations_ == 0:
+            self.n_iterations_ = self.iterations
 
-        return self.m,self.c
-    def predict_values(self,X):
-        y_predict=self.m*X+self.c
+        self.is_fitted=True
+        return self
+    
+    def predict(self,X):
+        if not self.is_fitted:
+            raise ValueError("Call fit() before predict().")
+        if isinstance(X,pd.DataFrame):
+            if X.shape[1]!=1:
+                raise ValueError("SimpleLinearRegression supports exactly one feature.")
+            X = X.iloc[:, 0]
+        elif isinstance(X,np.ndarray):
+            if X.ndim==2:
+                if X.shape[1]!=1:
+                    raise ValueError("SimpleLinearRegression supports exactly one feature.")
+                X = X.flatten()
+        y_predict=self.coef_*X+self.intercept_
         return y_predict
     
-    def Plot_regressionline(self,X,y):
-        y_predict=self.predict_values(X)
+    def plot_regression_line(self,X,y):
+        y_predict=self.predict(X)
         plt.scatter(X, y, color='blue', label='Data points')
         plt.plot(X, y_predict, color='red', label='Regression line')
         plt.xlabel('X')
@@ -50,15 +84,15 @@ class SimpleLinearRegression:
         plt.legend()
         plt.show()
 
-    def plot_cost_function(self):
-        plt.plot(range(len(self.cost_history)), self.cost_history, color='green')
-        plt.xlabel('Iterations')
+    def plot_loss(self):
+        plt.plot(range(len(self.loss_history_)), self.loss_history_, color='green')
+        plt.xlabel('Iterationss')
         plt.ylabel('Cost Function (MSE)')
         plt.title('Cost Function Progress During Gradient Descent')
         plt.show()
 
     def plot_residuals(self, X, y):
-        residuals = y - self.predict_values(X)
+        residuals = y - self.predict(X)
         plt.scatter(X, residuals, color='purple', alpha=0.7)
         plt.axhline(0, color='red', linestyle='--')
         plt.xlabel('X')
@@ -67,21 +101,27 @@ class SimpleLinearRegression:
         plt.show()
 
     
-    def model_evaluate(self,X,y):
-        y_predict=self.predict_values(X)
+    def evaluate(self,X,y):
+        y_predict=self.predict(X)
         r2=r2_score(y,y_predict)
         mse=mean_squared_error(y,y_predict)
         mae=mean_absolute_error(y,y_predict)
-        print(f"Mean Squared Error: {mse}")
-        print(f"Mean Absolute Error: {mae}")
-        print(f"R-squared: {r2}")
-
+        return {
+            "r2_score": r2,
+            "mse": mse,
+            "mae": mae}
+    
+    def score(self, X, y):
+        y_pred = self.predict(X)
+        return r2_score(y, y_pred)
 # m=slope
 # c=intercept
-# alpha=learning rate
+# learning_rate=learning rate
 # gradinet vo hota hai jab apan same function ka derivative do alag alag paramter se le jase idhar ek bar m se aur ek bar c se
 
-df=pd.read_csv("YOUR FILEPATH") 
+    
+if __name__=="__main__":
+    df=pd.read_csv("File path") 
 print(df.info())
 print(df.describe())
 
@@ -147,33 +187,18 @@ print(df[numeric_cols].describe())
 X=df["SQUARE_FT"]
 y=df["TARGET(PRICE_IN_LACS)"]
 
-
-#model = SimpleLinearRegression(iteration=1000, alpha=0.001)
-#model.gradient_descent(X, y)
-#model.Plot_regressionline(X, y)
-#model.plot_cost_function()
-#model.plot_residuals(X,y)
-
-    # Make predictions
-#predictions = model.predict_values(X)
-#print("Predicted values:", predictions)
-#model.model_evaluate(X,y)
-#Mean Squared Error: 0.5394948438263107
-#Mean Absolute Error: 0.5808984695100653
-#R-squared: 0.304367654353334
-
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-model = SimpleLinearRegression(iteration=10000, alpha=0.001)
-model.gradient_descent(X_train, y_train)
-model.Plot_regressionline(X_train, y_train)
-model.plot_cost_function()
+model = SimpleLinearRegression(iterations=10000, learning_rate=0.001)
+model.fit(X_train, y_train)
+model.plot_regression_line(X_train, y_train)
+model.plot_loss()
 model.plot_residuals(X_train, y_train)
 
-model.Plot_regressionline(X_test, y_test)
-model.model_evaluate(X_test, y_test)
+model.plot_regression_line(X_test, y_test)
+model.evaluate(X_test, y_test)
 
-predictions = model.predict_values(X_test)
+predictions = model.predict(X_test)
 print("Predicted values for test set:", predictions)
 
 
